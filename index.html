@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f3ed">
+<title>色の周期カレンダー</title>
+<style>
+:root{color-scheme:light;--ink:#282722;--muted:#77756d;--paper:#f5f3ed;--card:#fffefa;--line:#e5e1d7;--accent:#554d3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+main{width:min(920px,100%);margin:0 auto;padding:28px 18px 42px}
+header{text-align:center;margin-bottom:22px}
+.eyebrow{font-size:12px;letter-spacing:.18em;color:var(--muted)}
+h1{font-size:clamp(24px,5vw,34px);font-weight:650;letter-spacing:.04em;margin:8px 0 5px}
+.subtitle{font-size:13px;color:var(--muted)}
+.controls{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 16px}
+button,select,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #b9a98c;outline-offset:2px}
+#monthTitle{min-width:150px;text-align:center;font-size:22px;font-weight:650}
+select,input{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px}
+.calendar{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(10px,3vw,20px);box-shadow:0 8px 30px #342b1710}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.weekdays{margin-bottom:8px}
+.weekdays div{text-align:center;padding:7px 0;color:var(--muted);font-size:12px}
+.weekdays div:first-child{color:#b34c48}.weekdays div:last-child{color:#55718e}
+.day{min-height:88px;border:1px solid var(--line);border-radius:11px;padding:8px;position:relative;display:flex;flex-direction:column;gap:7px;background:#fff}
+.day.empty{background:transparent;border-color:transparent}
+.day .number{font-size:15px;font-weight:650}
+.day .swatch{height:22px;border-radius:5px;border:1px solid #00000020}
+.day .color-name{font-size:11px;color:#68665f}
+.day.today{outline:2px solid var(--accent);outline-offset:1px}
+.day.today:after{content:"今日";position:absolute;right:7px;top:7px;font-size:9px;background:var(--accent);color:white;padding:2px 5px;border-radius:5px}
+.day.sunday .number{color:#b34c48}.day.saturday .number{color:#55718e}
+.legend{margin:18px 2px 0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.legend-item{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 9px;font-size:11px;color:#55534d}
+.dot{width:12px;height:12px;border-radius:3px;border:1px solid #00000020}
+.note{margin:18px auto 0;max-width:650px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8}
+@media(max-width:560px){main{padding:20px 10px 30px}.calendar{padding:8px;border-radius:14px}.weekdays,.days{gap:3px}.day{min-height:70px;padding:5px;border-radius:8px;gap:5px}.day .number{font-size:13px}.day .swatch{height:17px}.day .color-name{font-size:9px}.day.today:after{font-size:8px;right:3px;top:3px}.weekdays div{font-size:11px}}
+@media(max-width:370px){.day{min-height:62px}.day .color-name{font-size:8px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">12 COLORS · CONTINUOUS CYCLE</div>
+  <h1>色の周期カレンダー</h1>
+  <div class="subtitle">日付が進んでも、色の順番はずっと続く</div>
+</header>
+<section class="controls" aria-label="カレンダー操作">
+  <button id="prev" aria-label="前の月">‹</button>
+  <div id="monthTitle" aria-live="polite"></div>
+  <button id="next" aria-label="次の月">›</button>
+  <label>年 <input id="yearInput" type="number" min="1" max="9999" value="2027" style="width:88px"></label>
+  <select id="monthSelect" aria-label="月を選択"></select>
+  <button id="today">今日</button>
+</section>
+<section class="calendar" aria-label="月間カレンダー">
+  <div class="weekdays"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
+  <div class="days" id="days"></div>
+</section>
+<div class="legend" id="legend" aria-label="色の順番"></div>
+<p class="note">色の基準日は2027年1月1日（橙）。基準日からの実際の日数で色を決めているよ。月末・年末・うるう年をまたいでも、12色の周期はリセットされないよ。</p>
+</main>
+<script>
+const COLORS=[
+  {name:"橙",hex:"#e88916"},
+  {name:"黄",hex:"#e6d51a"},
+  {name:"赤",hex:"#d92532"},
+  {name:"桃",hex:"#e9a0bd"},
+  {name:"茶",hex:"#8a3e20"},
+  {name:"白",hex:"#f8f8f5"},
+  {name:"紫",hex:"#84358b"},
+  {name:"灰",hex:"#b9b9b6"},
+  {name:"紺",hex:"#343b91"},
+  {name:"黒",hex:"#222222"},
+  {name:"濃緑",hex:"#397b35"},
+  {name:"淡緑",hex:"#a9c43c"}
+];
+const BASE=Date.UTC(2027,0,1);
+const DAY=86400000;
+const daysEl=document.getElementById("days");
+const titleEl=document.getElementById("monthTitle");
+const yearInput=document.getElementById("yearInput");
+const monthSelect=document.getElementById("monthSelect");
+let viewYear=2027,viewMonth=0;
+for(let m=0;m<12;m++){const o=document.createElement("option");o.value=m;o.textContent=(m+1)+"月";monthSelect.append(o)}
+function colorFor(y,m,d){
+  const date=Date.UTC(y,m,d);
+  const elapsed=Math.floor((date-BASE)/DAY);
+  return COLORS[((elapsed%12)+12)%12];
+}
+function render(){
+  yearInput.value=viewYear;monthSelect.value=viewMonth;
+  titleEl.textContent=viewYear+"年 "+(viewMonth+1)+"月";
+  daysEl.replaceChildren();
+  const first=new Date(viewYear,viewMonth,1).getDay();
+  const count=new Date(viewYear,viewMonth+1,0).getDate();
+  for(let i=0;i<first;i++){const blank=document.createElement("div");blank.className="day empty";blank.setAttribute("aria-hidden","true");daysEl.append(blank)}
+  const now=new Date();
+  for(let d=1;d<=count;d++){
+    const date=new Date(viewYear,viewMonth,d);
+    const color=colorFor(viewYear,viewMonth,d);
+    const cell=document.createElement("div");
+    cell.className="day"+(date.getDay()===0?" sunday":"")+(date.getDay()===6?" saturday":"")+(date.getFullYear()===now.getFullYear()&&date.getMonth()===now.getMonth()&&d===now.getDate()?" today":"");
+    const number=document.createElement("div");number.className="number";number.textContent=d;
+    const swatch=document.createElement("div");swatch.className="swatch";swatch.style.background=color.hex;
+    if(color.name==="白")swatch.style.border="1px solid #777";
+    const label=document.createElement("div");label.className="color-name";label.textContent=color.name;
+    cell.append(number,swatch,label);
+    cell.setAttribute("aria-label",viewYear+"年"+(viewMonth+1)+"月"+d+"日、"+color.name);
+    daysEl.append(cell);
+  }
+  const total=first+count;
+  const trailing=(7-total%7)%7;
+  for(let i=0;i<trailing;i++){const blank=document.createElement("div");blank.className="day empty";blank.setAttribute("aria-hidden","true");daysEl.append(blank)}
+}
+function move(delta){const date=new Date(viewYear,viewMonth+delta,1);viewYear=date.getFullYear();viewMonth=date.getMonth();render()}
+document.getElementById("prev").addEventListener("click",()=>move(-1));
+document.getElementById("next").addEventListener("click",()=>move(1));
+document.getElementById("today").addEventListener("click",()=>{const n=new Date();viewYear=n.getFullYear();viewMonth=n.getMonth();render()});
+yearInput.addEventListener("change",()=>{const y=Number(yearInput.value);if(Number.isInteger(y)&&y>=1&&y<=9999){viewYear=y;render()}else yearInput.value=viewYear});
+monthSelect.addEventListener("change",()=>{viewMonth=Number(monthSelect.value);render()});
+const legend=document.getElementById("legend");
+COLORS.forEach(c=>{const item=document.createElement("div");item.className="legend-item";const dot=document.createElement("span");dot.className="dot";dot.style.background=c.hex;if(c.name==="白")dot.style.border="1px solid #777";const name=document.createElement("span");name.textContent=c.name;item.append(dot,name);legend.append(item)});
+render();
+</script>
+</body>
+</html>
